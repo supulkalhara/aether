@@ -18,6 +18,22 @@ AgentOps is a self-hosted, edge-deployable gateway that governs every interactio
                          └────────────────┘
 ```
 
+## Architecture
+
+```mermaid
+flowchart LR
+  agent["Agent or MCP client"] -->|"POST /gateway/process"| gw
+  subgraph gw["AgentOps :8000"]
+    direction LR
+    p0["0 Policy gate<br/>auth, kill switch,<br/>allow-lists, limits"] --> p1["1 Verification<br/>LLM Guard"] --> p2["2 Council<br/>LangGraph"] --> p3["3 Human approval<br/>on ESCALATE"] --> p4["4 Routing<br/>APISIX"]
+  end
+  p4 --> up["Upstream tools<br/>and services"]
+  gw -->|"every decision"| qd[("Qdrant<br/>audit trail")]
+  reviewer["Human reviewer"] -->|"approve / reject"| p3
+```
+
+Full set of diagrams, with failure modes and known limits: **[docs/architecture.md](docs/architecture.md)** (system view, request pipeline, approval sequence, hexagonal layout, council logic).
+
 ## Why AgentOps
 
 Agent fleets fail in specific, well-documented ways — the [OWASP Agentic AI threat catalog](https://genai.owasp.org/resources/agentic-ai-threats-and-mitigations/) (identity spoofing, tool misuse, excessive agency, resource overload, human-in-the-loop weaknesses) and [MITRE ATLAS](https://atlas.mitre.org) both treat unmediated agent traffic as a primary attack surface. In 2026 the market response consolidated into two camps: **expensive SaaS platforms** (Palo Alto Prisma AIRS, Cisco AI Defense, Zscaler, CrowdStrike agentic identity) and **protocol standards** (MCP authorization, A2A) that define identity but enforce nothing.
@@ -46,7 +62,7 @@ cd agent-ops
 cp .env.sample .env   # fill in secrets, including per-agent tokens
 
 docker compose up -d
-docker compose exec ollama ollama pull qwen3:8b   # local council brain (first run)
+docker compose exec ollama ollama pull qwen3:8b   # optional: local model for the planned LLM-backed council
 
 # Send a request through the pipeline
 curl -X POST http://localhost:8000/gateway/process \
@@ -141,7 +157,7 @@ mypy src
 
 ```
 agentops/
-├── src/agentops/
+├── src/agent_ops/
 │   ├── domain/            # Framework-free core business logic
 │   │   ├── models.py      # Pydantic domain models (+ approvals)
 │   │   ├── config.py      # agentops.yaml parsing/validation (v1.0 + v1.1)
@@ -172,7 +188,7 @@ agentops/
 | **AgentOps** | Core governance gateway | `8000` |
 | **APISIX** | Edge router | `9080` |
 | **LiteLLM** | LLM translation proxy | `4000` |
-| **Ollama** | Local LLM inference (council brain) | `11434` |
+| **Ollama** | Local LLM inference (planned council reasoning) | `11434` |
 | **Qdrant** | Vector DB (semantic audit trail) | `6333` |
 | **LLM Guard** | Security scanner | `8080` |
 | **etcd** | APISIX config store | `2379` |

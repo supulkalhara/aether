@@ -106,7 +106,7 @@ Every allowed, denied, escalated, and review decision is written to Qdrant as a 
 
 | Question | File |
 |---|---|
-| Orchestration order and phases | `src/agentops/domain/gateway.py::GatewayPipeline.process_request` |
+| Orchestration order and phases | `src/agent_ops/domain/gateway.py::GatewayPipeline.process_request` |
 | What is/should be denied | `gateway.py::_run_identity_gate`, `_run_policy_gate`, `_run_limits` |
 | Why a request was escalated | `council/validator_council.py` (Risk/Context/Arbiter nodes) |
 | What happens on ESCALATE | `domain/approvals.py`, `gateway.py::resolve_approval` |

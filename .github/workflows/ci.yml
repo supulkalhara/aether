@@ -1,4 +1,4 @@
-name: AetherWall CI
+name: AgentOps CI
 
 on:
   push:
